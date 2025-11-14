@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wumpus World</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            color: #60a5fa;
+            margin-bottom: 5px;
+        }
+
+        .game-layout {
+            display: grid;
+            grid-template-columns: 280px 1fr 280px;
+            gap: 20px;
+        }
+
+        .panel {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #334155;
+        }
+
+        .panel h2 {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            color: #60a5fa;
+            font-weight: 600;
+        }
+
+        .grid-container {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #334155;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 100px);
+            grid-template-rows: repeat(4, 100px);
+            gap: 2px;
+            background: #334155;
+            padding: 2px;
+            margin: 0 auto;
+            width: fit-content;
+        }
+
+        .cell {
+            background: #0f172a;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            transition: all 0.3s;
+        }
+
+        .cell.visited-player {
+            background: rgba(96, 165, 250, 0.15);
+        }
+
+        .cell.visited-ai {
+            background: rgba(245, 87, 108, 0.15);
+        }
+
+        .cell.current-player {
+            background: rgba(96, 165, 250, 0.3);
+            box-shadow: inset 0 0 20px rgba(96, 165, 250, 0.5);
+        }
+
+        .cell.current-ai {
+            background: rgba(245, 87, 108, 0.3);
+            box-shadow: inset 0 0 20px rgba(245, 87, 108, 0.5);
+        }
+
+        .cell-content {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .entity {
+            position: absolute;
+            font-size: 2.5rem;
+        }
+
+        .player {
+            z-index: 3;
+            filter: drop-shadow(0 0 10px rgba(96, 165, 250, 0.8));
+        }
+
+        .ai {
+            z-index: 2;
+            filter: drop-shadow(0 0 10px rgba(245, 87, 108, 0.8));
+        }
+
+        .wumpus {
+            z-index: 1;
+        }
+
+        .pit {
+            font-size: 3rem;
+            z-index: 1;
+        }
+
+        .gold {
+            z-index: 1;
+            animation: sparkle 1.5s infinite;
+        }
+
+        @keyframes sparkle {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .mode-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .mode-btn {
+            padding: 12px;
+            border: 2px solid #334155;
+            background: #0f172a;
+            border-radius: 8px;
+            color: #94a3b8;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .mode-btn.active {
+            background: #3b82f6;
+            border-color: #3b82f6;
+            color: white;
+        }
+
+        .mode-btn:hover {
+            border-color: #3b82f6;
+        }
+
+        .stage-selector {
+            margin-bottom: 20px;
+        }
+
+        .stage-selector select {
+            width: 100%;
+            padding: 12px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            color: #e2e8f0;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        .stage-selector select:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            margin: 8px 0;
+            background: #0f172a;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .stat-label {
+            color: #94a3b8;
+        }
+
+        .stat-value {
+            font-weight: 600;
+            color: #e2e8f0;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .btn {
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-primary {
+            background: #3b82f6;
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+        }
+
+        .btn-success {
+            background: #10b981;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-warning {
+            background: #f59e0b;
+        }
+
+        .btn-warning:hover {
+            background: #d97706;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-up { grid-column: 2; }
+        .btn-left { grid-column: 1; grid-row: 2; }
+        .btn-down { grid-column: 2; grid-row: 2; }
+        .btn-right { grid-column: 3; grid-row: 2; }
+
+        .btn-full {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .percept {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            margin: 8px 0;
+            background: #0f172a;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            border: 1px solid transparent;
+        }
+
+        .percept.active {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: #ef4444;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .message-box {
+            padding: 15px;
+            background: #0f172a;
+            border-radius: 8px;
+            margin-top: 20px;
+            text-align: center;
+            font-size: 0.95rem;
+            border: 1px solid #334155;
+        }
+
+        .legend {
+            display: grid;
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px;
+            background: #0f172a;
+            border-radius: 6px;
+            font-size: 0.85rem;
+        }
+
+        .legend-icon {
+            font-size: 1.5rem;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #1e293b;
+            border-radius: 16px;
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            border: 2px solid #334155;
+            animation: modalSlide 0.3s ease-out;
+        }
+
+        @keyframes modalSlide {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-icon {
+            font-size: 5rem;
+            margin-bottom: 20px;
+        }
+
+        .modal h2 {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            color: #e2e8f0;
+        }
+
+        .modal p {
+            font-size: 1.1rem;
+            color: #94a3b8;
+            margin-bottom: 30px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .modal-btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .modal-btn-primary {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .modal-btn-primary:hover {
+            background: #2563eb;
+        }
+
+        .modal-btn-secondary {
+            background: #334155;
+            color: #e2e8f0;
+        }
+
+        .modal-btn-secondary:hover {
+            background: #475569;
+        }
+
+        .speed-control {
+            margin-top: 15px;
+        }
+
+        .speed-control label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            color: #94a3b8;
+        }
+
+        .speed-control input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: #334155;
+            border-radius: 5px;
+            outline: none;
+        }
+
+        .speed-control input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #3b82f6;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        @media (max-width: 1200px) {
+            .game-layout {
+                grid-template-columns: 1fr;
+            }
+            
+            .grid {
+                grid-template-columns: repeat(4, 80px);
+                grid-template-rows: repeat(4, 80px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Wumpus World</h1>
+        </header>
+
+        <div class="game-layout">
+            <div class="panel">
+                <h2>Mode Selection</h2>
+                <div class="mode-selector">
+                    <button class="mode-btn active" id="playerModeBtn" onclick="selectMode('player')">
+                        🧑 Player
+                    </button>
+                    <button class="mode-btn" id="aiModeBtn" onclick="selectMode('ai')">
+                        🤖 AI Bot
+                    </button>
+                </div>
+
+                <h2>Stage Selection</h2>
+                <div class="stage-selector">
+                    <select id="stageSelect" onchange="changeStage()">
+                        <option value="1">Stage 1 - Easy</option>
+                        <option value="2">Stage 2 - Medium</option>
+                        <option value="3">Stage 3 - Hard</option>
+                        <option value="4">Stage 4 - Expert</option>
+                    </select>
+                </div>
+
+                <div id="playerPanel">
+                    <h2>Player Stats</h2>
+                    <div class="stat-item">
+                        <span class="stat-label">Position</span>
+                        <span class="stat-value" id="playerPos">(0, 0)</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Moves</span>
+                        <span class="stat-value" id="playerMoves">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Has Gold</span>
+                        <span class="stat-value" id="playerGold">No</span>
+                    </div>
+
+                    <div class="controls">
+                        <div></div>
+                        <button class="btn btn-primary btn-up" onclick="movePlayer('up')">↑</button>
+                        <div></div>
+                        <button class="btn btn-primary btn-left" onclick="movePlayer('left')">←</button>
+                        <button class="btn btn-primary btn-down" onclick="movePlayer('down')">↓</button>
+                        <button class="btn btn-primary btn-right" onclick="movePlayer('right')">→</button>
+                    </div>
+
+                    <button class="btn btn-warning btn-full" onclick="grabGold()">Grab Gold</button>
+
+                    <h2 style="margin-top: 20px;">Percepts</h2>
+                    <div class="percept" id="stench">
+                        <span>👃</span>
+                        <span>Stench</span>
+                    </div>
+                    <div class="percept" id="breeze">
+                        <span>💨</span>
+                        <span>Breeze</span>
+                    </div>
+                    <div class="percept" id="glitter">
+                        <span>✨</span>
+                        <span>Glitter</span>
+                    </div>
+                </div>
+
+                <div id="aiPanel" style="display: none;">
+                    <h2>AI Stats</h2>
+                    <div class="stat-item">
+                        <span class="stat-label">Position</span>
+                        <span class="stat-value" id="aiPos">(3, 3)</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Moves</span>
+                        <span class="stat-value" id="aiMoves">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Has Gold</span>
+                        <span class="stat-value" id="aiGold">No</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Status</span>
+                        <span class="stat-value" id="aiStatus">Ready</span>
+                    </div>
+
+                    <button class="btn btn-success btn-full" onclick="startAI()">Start AI</button>
+                    <button class="btn btn-danger btn-full" onclick="stopAI()">Stop AI</button>
+
+                    <div class="speed-control">
+                        <label>AI Speed: <span id="speedValue">1.0x</span></label>
+                        <input type="range" id="speedSlider" min="1" max="10" value="5" oninput="updateSpeed()">
+                    </div>
+
+                    <h2 style="margin-top: 20px;">AI Percepts</h2>
+                    <div class="percept" id="aiStench">
+                        <span>👃</span>
+                        <span>Stench</span>
+                    </div>
+                    <div class="percept" id="aiBreeze">
+                        <span>💨</span>
+                        <span>Breeze</span>
+                    </div>
+                    <div class="percept" id="aiGlitter">
+                        <span>✨</span>
+                        <span>Glitter</span>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <div class="grid-container">
+                    <div class="grid" id="grid"></div>
+                    <div class="message-box" id="messageBox">Ready to play</div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>Legend</h2>
+                <div class="legend">
+                    <div class="legend-item">
+                        <span class="legend-icon">🧑</span>
+                        <span>Player</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-icon">🤖</span>
+                        <span>AI Agent</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-icon">👹</span>
+                        <span>Wumpus</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-icon">⚫</span>
+                        <span>Pit</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-icon">💎</span>
+                        <span>Gold</span>
+                    </div>
+                </div>
+
+                <button class="btn btn-danger btn-full" style="margin-top: 20px;" onclick="resetGame()">Reset Game</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Modal -->
+    <div class="modal" id="resultModal">
+        <div class="modal-content">
+            <div class="modal-icon" id="modalIcon">🏆</div>
+            <h2 id="modalTitle">Game Over</h2>
+            <p id="modalMessage">Result message</p>
+            <div class="modal-buttons">
+                <button class="modal-btn modal-btn-primary" onclick="closeModal(); resetGame();">Play Again</button>
+                <button class="modal-btn modal-btn-secondary" onclick="closeModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const stages = {
+            1: {
+                wumpus: { x: 2, y: 1 },
+                pits: [{ x: 1, y: 2 }, { x: 3, y: 0 }],
+                gold: { x: 1, y: 1 }
+            },
+            2: {
+                wumpus: { x: 3, y: 2 },
+                pits: [{ x: 0, y: 2 }, { x: 2, y: 0 }, { x: 3, y: 1 }],
+                gold: { x: 2, y: 2 }
+            },
+            3: {
+                wumpus: { x: 1, y: 3 },
+                pits: [{ x: 2, y: 3 }, { x: 0, y: 1 }, { x: 3, y: 0 }],
+                gold: { x: 3, y: 3 }
+            },
+            4: {
+                wumpus: { x: 2, y: 2 },
+                pits: [{ x: 1, y: 1 }, { x: 3, y: 1 }, { x: 1, y: 3 }, { x: 3, y: 3 }],
+                gold: { x: 0, y: 3 }
+            }
+        };
+
+        const gridSize = 4;
+        let currentMode = 'player';
+        let aiInterval = null;
+        let aiSpeed = 1000;
+        
+        let gameState = {
+            player: { x: 0, y: 0, hasGold: false, moves: 0 },
+            ai: { x: 0, y: 0, hasGold: false, moves: 0 },
+            wumpus: { x: 2, y: 1 },
+            pits: [{ x: 1, y: 2 }, { x: 3, y: 0 }],
+            gold: { x: 1, y: 1 },
+            visited: Array(4).fill(null).map(() => Array(4).fill(false)),
+            aiVisited: Array(4).fill(null).map(() => Array(4).fill(false)),
+            gameOver: false,
+            won: false,
+            currentStage: 1
+        };
+
+        gameState.visited[0][0] = true;
+        gameState.aiVisited[0][0] = true;
+
+        function selectMode(mode) {
+            currentMode = mode;
+            document.getElementById('playerModeBtn').classList.toggle('active', mode === 'player');
+            document.getElementById('aiModeBtn').classList.toggle('active', mode === 'ai');
+            document.getElementById('playerPanel').style.display = mode === 'player' ? 'block' : 'none';
+            document.getElementById('aiPanel').style.display = mode === 'ai' ? 'block' : 'none';
+            
+            stopAI();
+            resetGame();
+        }
+
+        function changeStage() {
+            const stage = parseInt(document.getElementById('stageSelect').value);
+            gameState.currentStage = stage;
+            const stageData = stages[stage];
+            
+            gameState.wumpus = { ...stageData.wumpus };
+            gameState.pits = stageData.pits.map(p => ({ ...p }));
+            gameState.gold = { ...stageData.gold };
+            
+            resetGame();
+        }
+
+        function updateSpeed() {
+            const value = document.getElementById('speedSlider').value;
+            const speed = (11 - value) / 5;
+            aiSpeed = 1000 / speed;
+            document.getElementById('speedValue').textContent = speed.toFixed(1) + 'x';
+        }
+
+        function initGrid() {
+            const grid = document.getElementById('grid');
+            grid.innerHTML = '';
+            
+            for (let y = gridSize - 1; y >= 0; y--) {
+                for (let x = 0; x < gridSize; x++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.id = `cell-${x}-${y}`;
+                    
+                    if (currentMode === 'player') {
+                        if (gameState.visited[y][x]) cell.classList.add('visited-player');
+                        if (gameState.player.x === x && gameState.player.y === y) {
+                            cell.classList.add('current-player');
+                        }
+                    } else {
+                        if (gameState.aiVisited[y][x]) cell.classList.add('visited-ai');
+                        if (gameState.ai.x === x && gameState.ai.y === y) {
+                            cell.classList.add('current-ai');
+                        }
+                    }
+                    
+                    const content = document.createElement('div');
+                    content.className = 'cell-content';
+                    
+                    gameState.pits.forEach(pit => {
+                        if (pit.x === x && pit.y === y) {
+                            const pitEl = document.createElement('div');
+                            pitEl.className = 'entity pit';
+                            pitEl.textContent = '⚫';
+                            content.appendChild(pitEl);
+                        }
+                    });
+                    
+                    if (gameState.wumpus.x === x && gameState.wumpus.y === y) {
+                        const wumpusEl = document.createElement('div');
+                        wumpusEl.className = 'entity wumpus';
+                        wumpusEl.textContent = '👹';
+                        content.appendChild(wumpusEl);
+                    }
+                    
+                    if (gameState.gold.x === x && gameState.gold.y === y && !gameState.player.hasGold && !gameState.ai.hasGold) {
+                        const goldEl = document.createElement('div');
+                        goldEl.className = 'entity gold';
+                        goldEl.textContent = '💎';
+                        content.appendChild(goldEl);
+                    }
+                    
+                    if (currentMode === 'player' && gameState.player.x === x && gameState.player.y === y) {
+                        const playerEl = document.createElement('div');
+                        playerEl.className = 'entity player';
+                        playerEl.textContent = '🧑';
+                        content.appendChild(playerEl);
+                    }
+                    
+                    if (currentMode === 'ai' && gameState.ai.x === x && gameState.ai.y === y) {
+                        const aiEl = document.createElement('div');
+                        aiEl.className = 'entity ai';
+                        aiEl.textContent = '🤖';
+                        content.appendChild(aiEl);
+                    }
+                    
+                    cell.appendChild(content);
+                    grid.appendChild(cell);
+                }
+            }
+        }
+
+        function updateUI() {
+            if (currentMode === 'player') {
+                document.getElementById('playerPos').textContent = `(${gameState.player.x}, ${gameState.player.y})`;
+                document.getElementById('playerMoves').textContent = gameState.player.moves;
+                document.getElementById('playerGold').textContent = gameState.player.hasGold ? 'Yes' : 'No';
+                
+                const playerPercepts = getPercepts(gameState.player);
+                document.getElementById('stench').classList.toggle('active', playerPercepts.stench);
+                document.getElementById('breeze').classList.toggle('active', playerPercepts.breeze);
+                document.getElementById('glitter').classList.toggle('active', playerPercepts.glitter);
+            } else {
+                document.getElementById('aiPos').textContent = `(${gameState.ai.x}, ${gameState.ai.y})`;
+                document.getElementById('aiMoves').textContent = gameState.ai.moves;
+                document.getElementById('aiGold').textContent = gameState.ai.hasGold ? 'Yes' : 'No';
+                
+                const aiPercepts = getPercepts(gameState.ai);
+                document.getElementById('aiStench').classList.toggle('active', aiPercepts.stench);
+                document.getElementById('aiBreeze').classList.toggle('active', aiPercepts.breeze);
+                document.getElementById('aiGlitter').classList.toggle('active', aiPercepts.glitter);
+            }
+            
+            initGrid();
+        }
+
+        function getPercepts(agent) {
+            const stench = Math.abs(agent.x - gameState.wumpus.x) + Math.abs(agent.y - gameState.wumpus.y) === 1;
+            const breeze = gameState.pits.some(pit => Math.abs(agent.x - pit.x) + Math.abs(agent.y - pit.y) === 1);
+            const glitter = agent.x === gameState.gold.x && agent.y === gameState.gold.y;
+            return { stench, breeze, glitter };
+        }
+
+        function movePlayer(direction) {
+            if (gameState.gameOver || currentMode !== 'player') return;
+            
+            const player = gameState.player;
+            let newX = player.x;
+            let newY = player.y;
+            
+            if (direction === 'up' && player.y < gridSize - 1) newY++;
+            else if (direction === 'down' && player.y > 0) newY--;
+            else if (direction === 'left' && player.x > 0) newX--;
+            else if (direction === 'right' && player.x < gridSize - 1) newX++;
+            
+            player.x = newX;
+            player.y = newY;
+            player.moves++;
+            
+            gameState.visited[player.y][player.x] = true;
+            checkGameStatus(player, 'Player');
+            updateUI();
+        }
+
+        function grabGold() {
+            if (gameState.gameOver || currentMode !== 'player') return;
+            
+            const player = gameState.player;
+            if (player.x === gameState.gold.x && player.y === gameState.gold.y && !player.hasGold) {
+                player.hasGold = true;
+                setMessage('Gold grabbed! Return to (0,0) to win');
+                updateUI();
+            }
+        }
+
+        function checkGameStatus(agent, agentName) {
+            if (gameState.pits.some(pit => pit.x === agent.x && pit.y === agent.y)) {
+                gameState.gameOver = true;
+                showResult('💀', 'Game Over!', `${agentName} fell into a pit!`);
+                stopAI();
+                return;
+            }
+            
+            if (agent.x === gameState.wumpus.x && agent.y === gameState.wumpus.y) {
+                gameState.gameOver = true;
+                showResult('👹', 'Game Over!', `${agentName} was eaten by Wumpus!`);
+                stopAI();
+                return;
+            }
+            
+            if (agent.hasGold && agent.x === 0 && agent.y === 0) {
+                gameState.gameOver = true;
+                gameState.won = true;
+                showResult('🏆', 'Victory!', `${agentName} escaped with the gold in ${agent.moves} moves!`);
+                stopAI();
+            }
+        }
+
+        function showResult(icon, title, message) {
+            document.getElementById('modalIcon').textContent = icon;
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalMessage').textContent = message;
+            document.getElementById('resultModal').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('resultModal').classList.remove('show');
+        }
+
+        function setMessage(msg) {
+            document.getElementById('messageBox').textContent = msg;
+        }
+
+        function startAI() {
+            if (gameState.gameOver || currentMode !== 'ai' || aiInterval) return;
+            
+            document.getElementById('aiStatus').textContent = 'Running...';
+            setMessage('AI is navigating...');
+            
+            aiInterval = setInterval(() => {
+                aiMakeMove();
+            }, aiSpeed);
+        }
+
+        function stopAI() {
+            if (aiInterval) {
+                clearInterval(aiInterval);
+                aiInterval = null;
+                if (!gameState.gameOver) {
+                    document.getElementById('aiStatus').textContent = 'Stopped';
+                    setMessage('AI stopped');
+                }
+            }
+        }
+
+        function aiMakeMove() {
+            if (gameState.gameOver || currentMode !== 'ai') {
+                stopAI();
+                return;
+            }
+            
+            const ai = gameState.ai;
+            const percepts = getPercepts(ai);
+            
+            // AI Logic
+            if (ai.hasGold) {
+                // Return to start
+                if (ai.x > 0) ai.x--;
+                else if (ai.y > 0) ai.y--;
+            } else if (percepts.glitter) {
+                // Grab gold
+                ai.hasGold = true;
+                setMessage('AI grabbed the gold!');
+            } else if (!percepts.stench && !percepts.breeze) {
+                // Safe to move - explore
+                const moves = [];
+                if (ai.x > 0) moves.push({ x: ai.x - 1, y: ai.y });
+                if (ai.x < gridSize - 1) moves.push({ x: ai.x + 1, y: ai.y });
+                if (ai.y > 0) moves.push({ x: ai.x, y: ai.y - 1 });
+                if (ai.y < gridSize - 1) moves.push({ x: ai.x, y: ai.y + 1 });
+                
+                // Prioritize unvisited cells
+                const unvisited = moves.filter(m => !gameState.aiVisited[m.y][m.x]);
+                
+                if (unvisited.length > 0) {
+                    // Move towards gold if possible
+                    const goldDir = unvisited.sort((a, b) => {
+                        const distA = Math.abs(a.x - gameState.gold.x) + Math.abs(a.y - gameState.gold.y);
+                        const distB = Math.abs(b.x - gameState.gold.x) + Math.abs(b.y - gameState.gold.y);
+                        return distA - distB;
+                    })[0];
+                    ai.x = goldDir.x;
+                    ai.y = goldDir.y;
+                } else if (moves.length > 0) {
+                    // Random safe move
+                    const move = moves[Math.floor(Math.random() * moves.length)];
+                    ai.x = move.x;
+                    ai.y = move.y;
+                }
+            } else {
+                // Danger detected - try to find safe path
+                const moves = [];
+                if (ai.x > 0 && gameState.aiVisited[ai.y][ai.x - 1]) moves.push({ x: ai.x - 1, y: ai.y });
+                if (ai.x < gridSize - 1 && gameState.aiVisited[ai.y][ai.x + 1]) moves.push({ x: ai.x + 1, y: ai.y });
+                if (ai.y > 0 && gameState.aiVisited[ai.y - 1][ai.x]) moves.push({ x: ai.x, y: ai.y - 1 });
+                if (ai.y < gridSize - 1 && gameState.aiVisited[ai.y + 1][ai.x]) moves.push({ x: ai.x, y: ai.y + 1 });
+                
+                if (moves.length > 0) {
+                    const move = moves[Math.floor(Math.random() * moves.length)];
+                    ai.x = move.x;
+                    ai.y = move.y;
+                }
+            }
+            
+            ai.moves++;
+            gameState.aiVisited[ai.y][ai.x] = true;
+            checkGameStatus(ai, 'AI');
+            updateUI();
+        }
+
+        function resetGame() {
+            stopAI();
+            
+            const stageData = stages[gameState.currentStage];
+            
+            gameState.player = { x: 0, y: 0, hasGold: false, moves: 0 };
+            gameState.ai = { x: 0, y: 0, hasGold: false, moves: 0 };
+            gameState.wumpus = { ...stageData.wumpus };
+            gameState.pits = stageData.pits.map(p => ({ ...p }));
+            gameState.gold = { ...stageData.gold };
+            gameState.visited = Array(4).fill(null).map(() => Array(4).fill(false));
+            gameState.aiVisited = Array(4).fill(null).map(() => Array(4).fill(false));
+            gameState.gameOver = false;
+            gameState.won = false;
+            
+            gameState.visited[0][0] = true;
+            gameState.aiVisited[0][0] = true;
+            
+            document.getElementById('aiStatus').textContent = 'Ready';
+            setMessage('Game reset - Stage ' + gameState.currentStage);
+            updateUI();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (gameState.gameOver || currentMode !== 'player') return;
+            
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+                movePlayer('up');
+                e.preventDefault();
+            } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+                movePlayer('down');
+                e.preventDefault();
+            } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                movePlayer('left');
+                e.preventDefault();
+            } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                movePlayer('right');
+                e.preventDefault();
+            } else if (e.key === ' ' || e.key === 'g' || e.key === 'G') {
+                grabGold();
+                e.preventDefault();
+            }
+        });
+
+        // Close modal on background click
+        document.getElementById('resultModal').addEventListener('click', (e) => {
+            if (e.target.id === 'resultModal') {
+                closeModal();
+            }
+        });
+
+        updateUI();
+    </script>
+</body>
+</html>
